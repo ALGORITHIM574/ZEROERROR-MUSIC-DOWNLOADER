@@ -9,6 +9,7 @@ require("dotenv").config();
 
 const downloadRoutes = require("./src/routes/download.routes");
 const authRoutes = require("./src/routes/auth.routes");
+const historyRoutes = require("./src/routes/history.routes");
 
 const app = express();
 
@@ -28,6 +29,7 @@ if (!fs.existsSync(downloadsDir)) {
 // Register API routes
 app.use("/api/download", downloadRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/history", historyRoutes);
 
 app.get("/", (req, res) => {
   res.json({
