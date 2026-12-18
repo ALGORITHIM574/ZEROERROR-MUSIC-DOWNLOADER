@@ -17,8 +17,9 @@ pool
 const downloadRoutes = require("./routes/download.routes");
 const authRoutes = require("./routes/auth.routes");
 const historyRoutes = require("./routes/history.routes");
-
-app.use("/api/history", historyRoutes);
+const usageRoutes = require("./routes/usage.routes");
+const plansRoutes = require("./routes/plans.routes");
+const subscriptionsRoutes = require("./routes/subscriptions.routes");
 
 app.use(cors());
 app.use(express.json());
@@ -27,6 +28,11 @@ app.use("/downloads", express.static("downloads"));
 
 app.use("/api/download", downloadRoutes);
 app.use("/api/auth", authRoutes);
+
+app.use("/api/history", historyRoutes);
+app.use("/api/usage", usageRoutes);
+app.use("/api/plans", plansRoutes);
+app.use("/api/subscriptions", subscriptionsRoutes);
 
 app.get("/", (req, res) => {
   res.json({
