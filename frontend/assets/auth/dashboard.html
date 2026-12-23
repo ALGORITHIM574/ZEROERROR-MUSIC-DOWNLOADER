@@ -218,32 +218,31 @@
         </div>
       </section>
 
-      <!-- ==============================
-             PRICING
-        =============================== -->
+    
+<!-- ==============================
+     PRICING
+=============================== -->
 
-      <section class="pricing-section" id="pricing">
-        <div class="section-heading">
-          <span class="section-label"> PRICING </span>
+<section class="pricing-section" id="pricing">
 
-          <h2>Simple plans.</h2>
+  <div class="section-heading">
+    <span class="section-label">PRICING</span>
 
-          <p>Start free and upgrade when you need more.</p>
-        </div>
+    <h2>Simple plans.</h2>
 
-        <div class="pricing-card">
-          <div>
-            <span class="plan-name"> FREE </span>
+    <p>Start free and upgrade when you need more.</p>
+  </div>
 
-            <h3>KSh 0</h3>
+  <!-- JavaScript will load plans from MySQL through the API -->
+  <div class="pricing-grid" id="pricingCards">
 
-            <p>Try Stream Fetch before upgrading.</p>
-          </div>
+    <p class="pricing-loading">Loading subscription plans...</p>
 
-          <button class="pricing-btn" type="button">Get started</button>
-        </div>
-      </section>
-    </main>
+  </div>
+
+  <p class="pricing-status" id="pricingStatus"></p>
+
+</section>
 
     <!-- ==============================
          FOOTER
@@ -257,5 +256,6 @@
       <span> © 2026 Stream Fetch </span>
     </footer>
     <script src="/frontend/script.js"></script>
+    <script src="/frontend/assets/js/pricing.js"></script>
   </body>
 </html>

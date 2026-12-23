@@ -20,6 +20,8 @@ const historyRoutes = require("./routes/history.routes");
 const usageRoutes = require("./routes/usage.routes");
 const plansRoutes = require("./routes/plans.routes");
 const subscriptionsRoutes = require("./routes/subscriptions.routes");
+const paymentsRoutes = require("./routes/payments.routes");
+const paymentsWebhookRoutes = require("./routes/payments.webhook.routes");
 
 app.use(cors());
 app.use(express.json());
@@ -33,6 +35,11 @@ app.use("/api/history", historyRoutes);
 app.use("/api/usage", usageRoutes);
 app.use("/api/plans", plansRoutes);
 app.use("/api/subscriptions", subscriptionsRoutes);
+app.use("/api/payments", paymentsRoutes);
+// Paystack webhook must receive the raw request body first.
+app.use("/api/payments/webhook", paymentsWebhookRoutes);
+
+app.use(express.json());
 
 app.get("/", (req, res) => {
   res.json({
