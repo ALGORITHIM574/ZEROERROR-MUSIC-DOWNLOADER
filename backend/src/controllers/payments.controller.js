@@ -70,6 +70,7 @@ const createPayment = async (req, res) => {
     connection = await pool.getConnection();
 
     await connection.beginTransaction();
+
     // Lock the user account during subscription initialization.
     const [lockedUsers] = await connection.execute(
       "SELECT user_id FROM users WHERE user_id = ? FOR UPDATE",
@@ -288,6 +289,15 @@ const verifyPayment = async (req, res) => {
     connection = await pool.getConnection();
 
     await connection.beginTransaction();
+    // Lock the user account during subscription activation.
+    const [lockedUsers] = await connection.execute(
+      "SELECT user_id FROM users WHERE user_id = ? FOR UPDATE",
+      [userId],
+    );
+
+    if (lockedUsers.length === 0) {
+      throw new Error("User account not found");
+    }
 
     // Lock payment to prevent duplicate processing.
     const [lockedPayments] = await connection.execute(

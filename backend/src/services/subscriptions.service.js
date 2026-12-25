@@ -1,6 +1,6 @@
 const pool = require("../config/database");
 
-// Retrieve the logged-in user's current subscription.
+// Retrieve the user's current active subscription.
 const getCurrentSubscription = async (userId) => {
   const [rows] = await pool.execute(
     `SELECT
@@ -18,8 +18,11 @@ const getCurrentSubscription = async (userId) => {
      JOIN plans p ON s.plan_id = p.plan_id
      WHERE s.user_id = ?
        AND s.status = 'active'
-       AND s.current_period_end > NOW()
-     ORDER BY s.current_period_end DESC
+       AND (
+         s.current_period_end IS NULL
+         OR s.current_period_end > NOW()
+       )
+     ORDER BY s.current_period_start DESC
      LIMIT 1`,
     [userId],
   );
@@ -27,14 +30,14 @@ const getCurrentSubscription = async (userId) => {
   return rows[0] || null;
 };
 
-// Activate the Free plan for an authenticated user.
+// Activate the permanent Free plan.
 const activateFreeSubscription = async (userId) => {
   const connection = await pool.getConnection();
 
   try {
     await connection.beginTransaction();
 
-    // Lock the user row while processing activation.
+    // Lock the user row to prevent simultaneous activations.
     const [users] = await connection.execute(
       "SELECT user_id FROM users WHERE user_id = ? FOR UPDATE",
       [userId],
@@ -53,25 +56,46 @@ const activateFreeSubscription = async (userId) => {
       throw new Error("Free plan is not configured");
     }
 
-    // Prevent activating another plan while an active subscription exists.
-    const [existing] = await connection.execute(
+    const freePlanId = plans[0].plan_id;
+
+    // Prevent activation if the user already has an active subscription.
+    const [activeSubscriptions] = await connection.execute(
       `SELECT subscription_id
        FROM subscriptions
        WHERE user_id = ?
          AND status = 'active'
-         AND current_period_end > NOW()
+         AND (
+           current_period_end IS NULL
+           OR current_period_end > NOW()
+         )
        LIMIT 1
        FOR UPDATE`,
       [userId],
     );
 
-    if (existing.length > 0) {
+    if (activeSubscriptions.length > 0) {
       const error = new Error("You already have an active subscription");
       error.statusCode = 409;
       throw error;
     }
 
-    // Create the Free subscription for one month.
+    // Prevent users from activating Free more than once.
+    const [previousFreeSubscriptions] = await connection.execute(
+      `SELECT subscription_id
+       FROM subscriptions
+       WHERE user_id = ?
+         AND plan_id = ?
+       LIMIT 1`,
+      [userId, freePlanId],
+    );
+
+    if (previousFreeSubscriptions.length > 0) {
+      const error = new Error("The Free plan can only be activated once");
+      error.statusCode = 409;
+      throw error;
+    }
+
+    // Create a permanent Free subscription.
     await connection.execute(
       `INSERT INTO subscriptions (
          user_id,
@@ -80,14 +104,14 @@ const activateFreeSubscription = async (userId) => {
          current_period_start,
          current_period_end
        )
-       VALUES (?, ?, 'active', NOW(), DATE_ADD(NOW(), INTERVAL 1 MONTH))`,
-      [userId, plans[0].plan_id],
+       VALUES (?, ?, 'active', NOW(), NULL)`,
+      [userId, freePlanId],
     );
 
     await connection.commit();
 
     return {
-      message: "Free plan activated successfully",
+      message: "Permanent Free plan activated successfully",
     };
   } catch (error) {
     await connection.rollback();

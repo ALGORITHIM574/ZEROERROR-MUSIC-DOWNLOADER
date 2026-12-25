@@ -74,21 +74,50 @@ const handlePaystackWebhook = async (req, res) => {
   try {
     connection = await pool.getConnection();
 
+    // First, identify the payment owner without locking the payment.
+    const [initialPayments] = await connection.execute(
+      `SELECT user_id
+   FROM payments
+   WHERE provider_reference = ?
+   LIMIT 1`,
+      [data.reference],
+    );
+
+    if (!initialPayments.length) {
+      return res.status(200).json({
+        received: true,
+        message: "Payment reference not found",
+      });
+    }
+
+    const userId = initialPayments[0].user_id;
+
     await connection.beginTransaction();
 
-    // Lock payment to prevent concurrent processing.
+    // Lock the user first, matching verifyPayment.
+    const [lockedUsers] = await connection.execute(
+      "SELECT user_id FROM users WHERE user_id = ? FOR UPDATE",
+      [userId],
+    );
+
+    if (!lockedUsers.length) {
+      throw new Error("Payment owner account not found");
+    }
+
+    // Now lock the payment.
     const [payments] = await connection.execute(
       `SELECT
-        payment_id,
-        user_id,
-        subscription_id,
-        amount,
-        currency,
-        status
-       FROM payments
-       WHERE provider_reference = ?
-       FOR UPDATE`,
-      [data.reference],
+    payment_id,
+    user_id,
+    subscription_id,
+    amount,
+    currency,
+    status
+   FROM payments
+   WHERE provider_reference = ?
+     AND user_id = ?
+   FOR UPDATE`,
+      [data.reference, userId],
     );
 
     if (!payments.length) {
@@ -99,7 +128,6 @@ const handlePaystackWebhook = async (req, res) => {
         message: "Payment reference not found",
       });
     }
-
     const payment = payments[0];
 
     // Prevent duplicate processing.
